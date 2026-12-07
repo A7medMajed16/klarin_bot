@@ -72,6 +72,10 @@
         "email_required": "Please enter your email",
         "email_invalid": "Please enter a valid email address"
     },
+    "splash": {
+        "tagline": "Your AI assistant",
+        "version": "v1.0 · Secure workspace"
+    },
     "global": {},
     "layout": {}
 }
