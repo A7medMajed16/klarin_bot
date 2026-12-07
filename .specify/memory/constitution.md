@@ -1,38 +1,49 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 1.2.0
-- Bump rationale: MINOR. Materially expands guidance in Principles I-III, Code Standards and
-  Workflow to carry the owner's Flutter rules in full. No principle is removed or redefined.
-- Modified principles:
-  - I. Feature-First Clean Architecture: added the exact feature and core folder layouts, the
-    vertical-slice rule for API work, and "model new code on a neighbouring feature".
-  - II. Widgets Are Classes: added AutoRouteWrapper wiring, list + item file rule, where shared
-    widgets live, builder-based lists, SliversStateManager, context.read, project helpers.
-  - III. Cubit and State Discipline: added @injectable-never-singleton, safeEmitWith /
-    safeEmitMapped, PaginatedMixin, index:, Future.wait, one-thing-per-method.
-- Added sections: none (Code Standards, Workflow and Governance expanded in place).
-- Other edits: naming suffixes, style rules (early returns, switch expressions, enums carry
-  data, no magic numbers), CustomCachedImage, Context7 documentation check, definition of
-  done, build_runner alias, and a drift rule tying this document to the owner's rules.
-- Earlier history: 1.1.0 added Principle VI (AI integration, secrets), the Product Context
-  section, hard-shadow visual rule (IV) and per-message text direction (V).
-- Source of the product facts: the Figma file "KlarinBot App UI" (screens 01 Splash,
-  02 Login, 03 Chats, 04 New Chat, 05 Conversation) and the project owner's statement that
-  the app talks to the Gemini API with an API key.
+- Version change: 1.2.0 → 1.3.0
+- Bump rationale: MINOR. Adds a new principle (VII, Supabase authentication) and materially
+  changes the Product Context section by allowing self-service sign-up. The reversed rule
+  ("no sign-up", "Login takes a username only") lived in Product Context, not in a Core
+  Principle, and no code had been built against it, so it is not treated as a MAJOR
+  redefinition.
+- Modified principles: none renamed or redefined (I-VI unchanged).
+- Added principles:
+  - VII. Authentication and User Data Through Supabase
+- Modified sections:
+  - Product Context: flow is now Splash → Login → Account Setup (first sign-in only) → Chats
+    → New Chat → Conversation; Login offers Google, Apple and username + password; the rule
+    "No self-service accounts" is replaced by "Account creation" and "Setup is mandatory";
+    "Design first" gained an exception for composing the new screens from existing components.
+  - Code Standards & Constraints: stack names Supabase; dependency approval note.
+  - Development Workflow: secrets check covers Supabase keys and Principle VII.
+- Removed rules: "The app MUST NOT contain sign-up or registration" and "Login: a single
+  username field" (replaced as above).
+- Source of the facts: the project owner's instruction "to allow sign-up and add Supabase",
+  the Figma file "KlarinBot App UI", spec 001-social-auth-signup, and Supabase's current
+  documentation (publishable vs secret keys, row-level security, session restore,
+  automatic linking of identities with the same email).
 - Follow-up TODOs (deferred, not ratified here):
+  - Resolved: TODO(AUTH_BACKEND) - Supabase is the account service.
   - TODO(TESTING_POLICY): the repo has only the default test/widget_test.dart. No testing
     principle (TDD, coverage, required test types) is ratified yet.
   - TODO(README): README.md is still the Flutter boilerplate.
-  - TODO(GEMINI_KEY_DELIVERY): decide how the key reaches the app (build-time value, untracked
-    env file, existing remote-config service, or a server-side proxy). Principle VI fixes the
-    invariants only. Until decided, no key may be added to the repo.
-  - TODO(AUTH_BACKEND): the Login design takes a username only and states accounts are created
-    by an administrator. The system that provisions and verifies those accounts is undefined.
+  - TODO(CONFIG_DELIVERY): renamed from GEMINI_KEY_DELIVERY. Decide how configuration reaches
+    the app: the Gemini key (a secret) and the Supabase URL and publishable key (public by
+    design). A server-side component, such as a Supabase Edge Function, is one possible home
+    for the Gemini key; that is the owner's decision. Until decided, no secret may be added
+    to the repo.
+  - TODO(USERNAME_LOOKUP): Supabase password sign-in identifies an account by email or phone,
+    not username. How a username maps to an account, and how that stays non-revealing, is a
+    planning decision (see spec 001-social-auth-signup).
   - TODO(CHAT_PERSISTENCE): the Chats list shows past conversations, but where history is
-    stored (device, backend) is undefined.
+    stored (device, Supabase, other) is undefined.
   - TODO(VOICE_SCOPE): the design shows microphone and speaker controls; whether and how they
     ship is undefined.
-  - Repo gap noted while amending: .gitignore has no entries for env or key files.
+  - Repo gaps noted while amending (re-checked 2026-12-07): .gitignore has no entries for env
+    or key files, and no Supabase package is in pubspec.yaml yet.
+- Earlier history: 1.2.0 carried the owner's Flutter rules in full (Principles I-III, code
+  standards, workflow). 1.1.0 added Principle VI, the Product Context section, the hard-shadow
+  rule (IV) and per-message text direction (V). 1.0.0 was the initial ratification.
 -->
 
 # KlarinBot Constitution
@@ -221,14 +232,55 @@ the app does not know which model, SDK or endpoint is in use.
 Rationale: the model provider, its SDK and its pricing will change, and a leaked key is paid
 for by the project; isolating the dependency and keeping secrets out of the repo limits both.
 
+### VII. Authentication and User Data Through Supabase
+
+Supabase is the only provider of accounts, sessions, Google and Apple sign-in, and password
+handling for KlarinBot. The app MUST NOT implement its own credential storage or verification.
+
+- The domain layer MUST define the authentication contract (sign in with a provider, sign in
+  with username and password, complete account setup, sign out, read the current account
+  state), returning a result or a `Failure`. Only one remote datasource in the data layer MAY
+  reference the Supabase client. Domain and presentation code MUST NOT.
+- The Supabase project URL and its publishable key are public client identifiers that are
+  meant to ship inside the app. They MUST still be defined once, as configuration.
+- A Supabase secret key (or the older `service_role` key) bypasses row-level security. It
+  MUST NOT appear in the app, tests, fixtures, documentation or source control, and MAY be
+  used only in server-side components the team controls. If one is ever committed it MUST be
+  treated as leaked and rotated.
+- Every Supabase table that holds user data MUST have row-level security enabled before the
+  app uses it, with policies that limit a person to their own rows.
+- A password MUST be sent only to Supabase. It MUST be masked by default and MUST NOT be
+  stored, cached, logged, sent to analytics or crash reports, or kept after it is submitted.
+- A session restored when the app starts is not guaranteed to be valid. The app MUST NOT
+  treat the person as signed in until that is checked, and MUST handle an expired session by
+  refreshing it or sending the person to Login.
+- Which screen opens MUST be decided in one place from the account state: signed out → Login;
+  signed in with setup incomplete → Account Setup; setup complete → Chats. Individual screens
+  MUST NOT make this decision themselves.
+- Sign-out MUST end the Supabase session and clear user data held on the device.
+- Every authentication failure (provider consent cancelled, no connection, wrong credentials,
+  username taken, rate limit) MUST be mapped to a typed `Failure`. Cancelling the provider's
+  screen MUST NOT show an error. Wrong credentials MUST show one non-specific message that does
+  not reveal whether the username exists. Raw Supabase error text MUST NOT reach the UI.
+- Each authentication action MUST have its own `StateStatus` field, and its trigger MUST
+  ignore repeat taps while it is loading.
+
+Rationale: credentials and sessions are the highest-risk data in the app. Delegating them to
+Supabase and isolating its client keeps credential handling out of the codebase and keeps the
+provider replaceable and testable.
+
 ## Product Context
 
 KlarinBot is a mobile chat assistant. A signed-in user keeps a list of conversations and
-chats with an AI model (Gemini). The Figma file "KlarinBot App UI" is the source of truth for
-screens and flows.
+chats with an AI model (Gemini). Accounts and sign-in are provided by Supabase. The Figma file
+"KlarinBot App UI" is the source of truth for screens and flows.
 
-- **Screens, in flow order:** Splash → Login → Chats → New Chat → Conversation.
-  - Login: a single username field and a Sign In button. Usernames are case-sensitive.
+- **Screens, in flow order:** Splash → Login → Account Setup (first sign-in only) → Chats →
+  New Chat → Conversation.
+  - Login: "Continue with Google" and "Continue with Apple", and a username-and-password form
+    with a Sign In button. Usernames are case-sensitive.
+  - Account Setup: shown once, after a person's first Google or Apple sign-in; asks for a
+    username and a password.
   - Chats: shows who is signed in, a search field, past conversations grouped under
     Today, Yesterday and Last week with the newest first, a sign-out control and a New Chat
     button.
@@ -237,11 +289,19 @@ screens and flows.
   - Conversation: a header with the bot name and an online status, a day separator, user
     bubbles on the right, bot bubbles on the left with the bot avatar, a typing indicator,
     and the composer.
-- **No self-service accounts.** Accounts are created by an administrator. The app MUST NOT
-  contain sign-up or registration, and the username MUST NOT be case-normalised before it is
-  sent.
+- **Account creation.** People create their own account by signing in with Google or Apple
+  and then completing Account Setup. No other way to create an account (email, phone, or
+  administrator-provisioned accounts) MAY be added without an amendment and a design. The
+  Login screen MUST NOT say that sign-up is unavailable.
+- **Setup is mandatory.** A signed-in person whose Account Setup is incomplete MUST NOT reach
+  Chats; the app MUST return them to Account Setup.
+- **Usernames.** Usernames are unique and case-sensitive, and MUST NOT be case-normalised
+  before they are sent.
 - **Design first.** A screen, flow or control that is not in the Figma file MUST NOT be added
-  until it is designed.
+  until it is designed. The one exception: the Google and Apple buttons on Login and the
+  Account Setup page MAY be composed from existing design components (text field, primary and
+  secondary buttons, logo, lock icon) in the same style until the Figma file includes them,
+  and the Figma file MUST then be updated to match what was built.
 - **No dead controls.** A control that is in the design but not yet functional (for example
   the microphone, the speaker or the "more" menu) MUST be hidden or visibly disabled, never
   shown as a button that does nothing. When voice input ships, the microphone permission MUST
@@ -251,11 +311,12 @@ screens and flows.
 
 - **Stack.** Flutter on Dart `^3.14.0`. Routing with `auto_route`, state with
   `flutter_bloc`, dependency injection with `get_it` + `injectable`, models with `freezed`,
-  networking with `dio`, localisation with `easy_localization`, responsive sizing with
-  `flutter_screenutil`. The Material import used by the project (`material_ui`) MUST be used
-  consistently.
+  networking with `dio`, accounts and sign-in with Supabase (`supabase_flutter`),
+  localisation with `easy_localization`, responsive sizing with `flutter_screenutil`. The
+  Material import used by the project (`material_ui`) MUST be used consistently.
 - **No new dependencies** may be added when the SDK or an existing package already covers the
-  need. A genuinely new package MUST be approved before it is added.
+  need. A genuinely new package MUST be approved before it is added. The Supabase client
+  package is approved by this constitution; any other package needed for sign-in is not.
 - **Imports.** Project files MUST use relative imports. Packages with a few used names SHOULD
   use `show`.
 - **Naming.** `PascalCase` types, `camelCase` members, `snake_case.dart` files, with suffixes
@@ -298,8 +359,9 @@ screens and flows.
   library-specific errors. It does not apply to refactors or debugging that do not depend on a
   library API.
 - **Secrets check.** Before a change is committed, its diff MUST be checked for API keys,
-  tokens and env files. A change that touches the AI integration MUST be reviewed against
-  Principle VI explicitly.
+  tokens and env files, including any Supabase secret or `service_role` key. A change that
+  touches the AI integration MUST be reviewed against Principle VI explicitly, and a change
+  that touches authentication or Supabase MUST be reviewed against Principle VII explicitly.
 - **Definition of done.** A change is done only when: screens follow the screen → body →
   section split with no `_buildX()` methods; repeated UI is one parameterised widget; cubits
   use `SafeEmitter` and states are `freezed` with `StateStatus<T>` fields; there are no
@@ -332,4 +394,4 @@ Where it is silent, existing code in the same feature is the reference to match.
   performance, definition of done). If those rules change, this document MUST be amended to
   match. No separate guidance file is maintained.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 1.3.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
