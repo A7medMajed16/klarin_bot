@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../gen/assets.gen.dart';
 import '../../helpers/splash_timeline.dart';
 import 'splash_burst.dart';
+import 'splash_logo_mark.dart';
 
 class SplashLogo extends StatefulWidget {
   const SplashLogo({super.key, required this.animation});
@@ -97,11 +96,7 @@ class _SplashLogoState extends State<SplashLogo>
               child: child,
             ),
           ),
-          child: SvgPicture.asset(
-            const $LibGen().core.common.assets.images.logoMarkInverted,
-            width: _size,
-            height: _size,
-          ),
+          child: SplashLogoMark(animation: widget.animation, size: _size),
         ),
       ],
     ),

@@ -8,6 +8,10 @@ import 'splash_timeline.dart';
 enum SplashSound {
   whoosh('lib/core/common/assets/sounds/splash_whoosh.wav', 0),
   thud('lib/core/common/assets/sounds/splash_thud.wav', SplashTimeline.impact),
+  pop(
+    'lib/core/common/assets/sounds/splash_pop.wav',
+    SplashTimeline.antennaStart,
+  ),
   blips(
     'lib/core/common/assets/sounds/splash_blips.wav',
     SplashTimeline.taglineStart + 0.05,

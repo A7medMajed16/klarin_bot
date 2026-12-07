@@ -1,15 +1,22 @@
 abstract final class SplashTimeline {
-  static const duration = Duration(milliseconds: 2000);
+  static const _totalMs = 2300;
 
-  static const dropEnd = 0.2;
-  static const impact = 0.2;
-  static const settleEnd = 0.55;
-  static const burstEnd = 0.7;
+  static const duration = Duration(milliseconds: _totalMs);
 
-  static const titleStart = 0.4;
-  static const titleEnd = 0.75;
-  static const taglineStart = 0.55;
-  static const taglineEnd = 0.9;
-  static const footerStart = 0.75;
+  static const dropEnd = 400 / _totalMs;
+  static const impact = 400 / _totalMs;
+  static const settleEnd = 1100 / _totalMs;
+  static const burstEnd = 1400 / _totalMs;
+
+  static const shadowStart = 480 / _totalMs;
+  static const shadowEnd = 1080 / _totalMs;
+  static const antennaStart = 960 / _totalMs;
+  static const antennaEnd = 1400 / _totalMs;
+
+  static const titleStart = 1100 / _totalMs;
+  static const titleEnd = 1800 / _totalMs;
+  static const taglineStart = 1400 / _totalMs;
+  static const taglineEnd = 2040 / _totalMs;
+  static const footerStart = 1750 / _totalMs;
   static const footerEnd = 1.0;
 }
